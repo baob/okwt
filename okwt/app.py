@@ -67,12 +67,19 @@ def main() -> None:
     infile_obj = InputFile(infile)
     content = infile_obj.recognize_type().parse()
 
-    print("Input file details:")
-    _print_details(dict(content._asdict()), cli.json)
-
     frame_size_hint: int = get_frame_size_from_hint(infile_obj.name)
-    if frame_size_hint:
-        print("\nFrame size from file name hint:", frame_size_hint)
+
+    input_data = dict(content._asdict())
+    if frame_size_hint and cli.json:
+        input_data["frame_size_hint"] = frame_size_hint
+
+    if not cli.json:
+        print("Input file details:")
+        _print_details(dict(content._asdict()), False)
+        if frame_size_hint:
+            print("\nFrame size from file name hint:", frame_size_hint)
+    else:
+        _print_details(input_data, True)
 
     if cli.outfile or cli.split:
         # Force adding uhWT chunk if comment is not empty
@@ -163,9 +170,12 @@ def main() -> None:
 
         # Print processing details
         if processing_log:
-            print("\nProcessing:")
-            for i, msg in enumerate(processing_log, start=1):
-                print(f"{i}.", msg)
+            if cli.json:
+                _print_details({"processing": list(processing_log)}, True)
+            else:
+                print("\nProcessing:")
+                for i, msg in enumerate(processing_log, start=1):
+                    print(f"{i}.", msg)
 
         # Force truncate audio data if getting --num-frames from CLI
         out_num_frames = cli.num_frames or target_num_frames
@@ -219,9 +229,12 @@ def main() -> None:
             else:
                 raise NotImplementedError
 
-            print("\nOutput file details:")
             outfile = InputFile(cli.outfile).recognize_type().parse()
-            _print_details(dict(outfile._asdict()), cli.json)
+            if cli.json:
+                _print_details({"output": dict(outfile._asdict())}, True)
+            else:
+                print("\nOutput file details:")
+                _print_details(dict(outfile._asdict()), cli.json)
 
 
 if __name__ == "__main__":
