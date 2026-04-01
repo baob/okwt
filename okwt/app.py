@@ -1,3 +1,4 @@
+import json
 import math
 import sys
 from pathlib import Path
@@ -30,6 +31,29 @@ from .utils import (
 )
 
 
+def _to_jsonable(obj):
+    if isinstance(obj, np.ndarray):
+        return f"<numpy.ndarray shape={obj.shape} dtype={obj.dtype}>"
+    if isinstance(obj, np.generic):
+        return obj.item()
+    if isinstance(obj, bytes):
+        return obj.decode("utf-8", errors="replace")
+    if hasattr(obj, "_asdict"):
+        return _to_jsonable(dict(obj._asdict()))
+    if isinstance(obj, dict):
+        return {k: _to_jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_to_jsonable(v) for v in obj]
+    return obj
+
+
+def _print_details(data, as_json):
+    if as_json:
+        print(json.dumps(_to_jsonable(data), indent=2))
+    else:
+        pprint(data, sort_dicts=False)
+
+
 def main() -> None:
     cli = get_cli()
 
@@ -44,7 +68,7 @@ def main() -> None:
     content = infile_obj.recognize_type().parse()
 
     print("Input file details:")
-    pprint(dict(content._asdict()), sort_dicts=False)
+    _print_details(dict(content._asdict()), cli.json)
 
     frame_size_hint: int = get_frame_size_from_hint(infile_obj.name)
     if frame_size_hint:
@@ -197,7 +221,7 @@ def main() -> None:
 
             print("\nOutput file details:")
             outfile = InputFile(cli.outfile).recognize_type().parse()
-            pprint(dict(outfile._asdict()), sort_dicts=False)
+            _print_details(dict(outfile._asdict()), cli.json)
 
 
 if __name__ == "__main__":

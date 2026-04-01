@@ -23,6 +23,11 @@ def get_cli():
         help="show detailed error messages",
     )
     parser.add_argument(
+        "--json",
+        action="store_true",
+        help="output details as valid JSON",
+    )
+    parser.add_argument(
         "--ffmpeg-path",
         required=False,
         metavar="PATH",
